@@ -39,3 +39,16 @@ The one user is my own account, `bruno.falquetobusato@epfedu.fr`, signed in to F
 ### What I would look at first
 
 Rank 1: the most exceptions, the highest rate, and a blast radius of every LLM feature. Its fix is deployed and confirmed by production data. Next, I watch rank 3, the one whose cause is still in place.
+
+## Entry 2 — 8 December 2026, 14:30 UTC
+
+**No new row.** The saved query `Production errors by issue, with users reached` (refreshed 8 December) shows the same four issues as Entry 1, all last seen on 23 November: no exception in Fork production for 15 days.
+
+**Why no row, from the signals, not from a guess.** PostHog Logs over the last hour show no request from a user: no `POST /dev/login`, no `/session/...`, no `/chat`. Only two kinds of line arrive:
+
+- `GET / HTTP/1.1 307` every few minutes from `169.254.x.x`: Azure's own keep-alive (Always On), redirected to the sign-in page;
+- `Job "cleanup_old_conversations" … executed successfully`, once an hour: the app's scheduler.
+
+So Fork production is up and healthy (`/version` 200 in 0.8 s, `/dev/login` 200), but nobody uses it yet: no simulated user, and so no error to rank. Nothing to fix; rank 3 (the 429) stays left for later, for the same reason as in Entry 1.
+
+**Next look:** after the Rehearsal of 11 December, when simulated traffic is expected.
