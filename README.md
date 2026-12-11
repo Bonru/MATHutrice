@@ -72,6 +72,14 @@ builds, on two Azure App Service apps: Fork staging and Fork production.
   Environments; everything else is written in the workflow. The deploy waits
   until `/version` answers with the deployed commit, and fails otherwise.
 
+## Where the evidence is
+
+| Competency | Read |
+|---|---|
+| C1, design under a number | [`docs/design.md`](docs/design.md): the 5-minute requirement, its sources, the arithmetic, and the test that holds it |
+| C2, the pipeline | [How this fork is deployed](#how-this-fork-is-deployed), and `.github/workflows/` |
+| C3, errors in production | [`docs/error-ledger.md`](docs/error-ledger.md), and the PostHog screenshots in [`docs/evidence/`](docs/evidence/) |
+
 ## Configuration
 
 Every variable the application reads is listed, with comments, in
