@@ -62,7 +62,19 @@ def create_db_and_tables():
 # ------------------------------------------------------------------
 
 
+# The cleanup job runs in the scheduler's thread, outside any request, and the
+# scheduler catches its exceptions and only logs them: without a context of its
+# own, its errors would never reach Error tracking. They go under this name.
+CLEANUP_JOB = "mathutrice-cleanup"
+
+
 def cleanup_old_conversations():
+    """The scheduler's job: deletes the old conversations, under its own name."""
+    with observability.background_job(CLEANUP_JOB):
+        delete_old_conversations()
+
+
+def delete_old_conversations():
     with DBSession(engine) as session:
         cutoff = datetime.utcnow() - timedelta(hours=24)
 

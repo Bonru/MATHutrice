@@ -52,3 +52,16 @@ Rank 1: the most exceptions, the highest rate, and a blast radius of every LLM f
 So Fork production is up and healthy (`/version` 200 in 0.8 s, `/dev/login` 200), but nobody uses it yet: no simulated user, and so no error to rank. Nothing to fix; rank 3 (the 429) stays left for later, for the same reason as in Entry 1.
 
 **Next look:** after the Rehearsal of 11 December, when simulated traffic is expected.
+
+## Entry 3 — 11 December 2026: a signal that was missing
+
+**The signal.** The cleanup job deletes old conversations once an hour, in APScheduler's thread, outside any request. Two things kept its errors out of Error tracking:
+
+- APScheduler catches a job's exception and only logs it (`Job "cleanup_old_conversations" raised an exception`). PostHog's autocapture never sees it, so the error would reach Logs as one line, and no issue would ever appear in Error tracking, with no count and no rate.
+- No user is signed in there. Even reported, the error would carry no identity of its own.
+
+So if the job broke, old conversations would pile up, and the saved query `Production errors by issue, with users reached` would still read "no error": Fork production would look healthier than it is.
+
+**The change.** The job now runs inside `observability.background_job("mathutrice-cleanup")`: a PostHog context of its own, which reports the exception under the job's name, then raises it again so the scheduler still logs it. In Error tracking, the job counts as one "user", `mathutrice-cleanup`, never as a person. With the PostHog settings unset, the job runs as before.
+
+**Proof.** `tests/test_cleanup_job_signals.py` makes the job fail with a fake PostHog client and checks that the exception arrives once, under `mathutrice-cleanup`, and that it still reaches the scheduler. With signals off, the job runs as before. The job has not failed in production, so there is no production data to show yet: the next failure will appear as its own issue in Error tracking.
