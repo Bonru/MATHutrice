@@ -89,6 +89,23 @@ for the last students of the slot D is still not met. What it does change: one
 hung call no longer freezes the room for 30 minutes, and the student is told
 why the test did not come.
 
+## Where the design stops holding
+
+- **Where it stops holding.** The 5 minutes start when the route starts on
+  the test, not at the click. With one process, the tests of the slot wait one
+  behind another, and that wait is never counted: from 30 students in the same
+  few minutes (C), the last one waits about 46 min (see above), far past D.
+- **What the student sees then.** While the queue lasts: a spinner, with
+  nothing to say how long. When a test itself runs out of time: a 504, with
+  "Le test n'a pas pu être préparé en 5 minutes. Réessaie dans un moment."
+  (`evaluation_endpoint`, `mathutrice/app.py`), instead of a 500 after about
+  30 minutes.
+- **Left out on purpose: the library's retries.** `DeadlineClient` calls with
+  `max_retries=0`. Each retry of the `openai` library would start its own
+  timeout over, so a test could go past 5 min. A call that fails is retried
+  only by the app's own loop on invalid output, which goes through the same
+  deadline.
+
 ## The test that holds the number
 
 `tests/test_evaluation_deadline.py` asks for a 20-question evaluation through
