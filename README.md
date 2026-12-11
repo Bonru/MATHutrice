@@ -77,7 +77,7 @@ builds, on two Azure App Service apps: Fork staging and Fork production.
 **A wrong secret.** The deploy waits for `/version`, which answers without
 calling the LLM. So a deploy is green even when `LLM_API_KEY` or
 `LLM_BASE_URL` is wrong, and every LLM call then fails. It happened on
-23 November: green Promotions, each followed by a `401 Invalid API Key` and an
+23 November: green Promotions, then a `401 Invalid API Key` and an
 `UnsupportedProtocol` in Fork production
 ([Error Ledger, Entry 1](docs/error-ledger.md)). No job could have gone red:
 `architecture` reads imports, and `test` runs with a fake LLM.
