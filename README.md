@@ -72,6 +72,37 @@ builds, on two Azure App Service apps: Fork staging and Fork production.
   Environments; everything else is written in the workflow. The deploy waits
   until `/version` answers with the deployed commit, and fails otherwise.
 
+### What the pipeline does not catch
+
+**A wrong secret.** The deploy waits for `/version`, which answers without
+calling the LLM. So a deploy is green even when `LLM_API_KEY` or
+`LLM_BASE_URL` is wrong, and every LLM call then fails. It happened on
+23 November: green Promotions, each followed by a `401 Invalid API Key` and an
+`UnsupportedProtocol` in Fork production
+([Error Ledger, Entry 1](docs/error-ledger.md)). No job could have gone red:
+`architecture` reads imports, and `test` runs with a fake LLM.
+
+**The check that would catch it:** at the deploy's level, not a unit test.
+After the app answers `/version`, make one real LLM call through the deployed
+app, signed in with the environment's own key, and fail the deploy unless it
+answers `200`.
+
+### What one push costs
+
+The fork is public, so GitHub runs its jobs for free. On a private repository,
+GitHub would count each job rounded up to the whole minute. From the runs of
+11 December 2026:
+
+| Push | Runs | Jobs, real time → counted | Counted |
+|---|---|---|---|
+| To the default branch ([run 48767500044](https://github.com/Bonru/MATHutrice/actions/runs/48767500044)) | 1 (`push`) | `architecture` 11 s → 1 min, `test` 17 s → 1 min, `image` 42 s → 1 min, `deploy-staging` 2 min 1 s → 3 min | **6 min** |
+| To a pull request's branch ([push](https://github.com/Bonru/MATHutrice/actions/runs/48761609493), [pull_request](https://github.com/Bonru/MATHutrice/actions/runs/48761612648)) | 2 (`push` and `pull_request`) | `architecture` and `test` in each run, 1 min each; `image` and the deploy are skipped | **4 min** |
+
+**How I would count fewer:** a push to a pull request's branch runs the same
+two checks twice. Running `push` only for the default branch would leave the
+`pull_request` run, which the ruleset reads, and halve it to 2 min. The cost:
+a branch with no pull request would no longer be checked.
+
 ## Where the evidence is
 
 | Competency | Read |
