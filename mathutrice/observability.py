@@ -12,6 +12,7 @@ set, the service refuses to start, naming the first one missing.
 
 import logging
 import os
+from contextlib import contextmanager
 
 SETTINGS = ("POSTHOG_PROJECT_TOKEN", "POSTHOG_HOST", "POSTHOG_ENVIRONMENT")
 
@@ -53,6 +54,25 @@ def report(exception: BaseException) -> None:
     """
     if client is not None:
         client.capture_exception(exception)
+
+
+@contextmanager
+def background_job(name: str):
+    """Runs a background job's work in a PostHog context of its own, under `name`.
+
+    A job runs outside any request, so no user is signed in: its errors count
+    as one "user", the job itself. An exception raised inside is reported,
+    then raised again, so the scheduler still logs it. With signals off, the
+    work runs as before.
+    """
+    if client is None:
+        yield
+        return
+    import posthog
+
+    with posthog.new_context(fresh=True, capture_exceptions=True, client=client):
+        posthog.identify_context(name)
+        yield
 
 
 def start_logs(settings: dict):
