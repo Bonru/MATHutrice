@@ -105,11 +105,45 @@ a branch with no pull request would no longer be checked.
 
 ## Where the evidence is
 
-| Competency | Read |
+One row per point of the Course's grid. Every link opens on the default
+branch, `course-2026-fallback-clean-bench`.
+
+**C1, design under a number:** [`docs/design.md`](docs/design.md).
+
+| Point | Evidence |
 |---|---|
-| C1, design under a number | [`docs/design.md`](docs/design.md): the 5-minute requirement, its sources, the arithmetic, and the test that holds it |
-| C2, the pipeline | [How this fork is deployed](#how-this-fork-is-deployed), and `.github/workflows/` |
-| C3, errors in production | [`docs/error-ledger.md`](docs/error-ledger.md), and the PostHog screenshots in [`docs/evidence/`](docs/evidence/) |
+| C1.a The number comes before the design | [Requirements](docs/design.md#requirements): "a student waits at most 5 min for an evaluation test", written before `DeadlineClient` |
+| C1.b Where the number comes from | [Assumptions](docs/design.md#assumptions) A to E, and [What the code decides](docs/design.md#what-the-code-decides), with files and lines |
+| C1.c The seam, by locality and leverage | [Why this seam](docs/design.md#why-this-seam): `DeadlineClient`, [`mathutrice/llm_deadline/_client.py`](mathutrice/llm_deadline/_client.py) |
+| C1.d A test proves the number through the interface | [`tests/test_evaluation_deadline.py`](tests/test_evaluation_deadline.py): fake LLM and fake clock passed in; red, then green, in [#2](https://github.com/Bonru/MATHutrice/pull/2) |
+| C1.e Where the design stops holding | [Where the design stops holding](docs/design.md#where-the-design-stops-holding): the queue, the 504 the student reads, the retries left out |
+
+**C2, the pipeline:** [How this fork is deployed](#how-this-fork-is-deployed), and [`.github/workflows/`](.github/workflows/).
+
+| Point | Evidence |
+|---|---|
+| C2.a The Architecture Check's two rules | [`tach.toml`](tach.toml); [#1](https://github.com/Bonru/MATHutrice/pull/1), a private import it turned red |
+| C2.b A job counts once it went red | [#2](https://github.com/Bonru/MATHutrice/pull/2): `test` red on a module with no time limit, then green |
+| C2.c The ruleset stops a red pull request | The default branch's ruleset requires `architecture` and `test`; [#3](https://github.com/Bonru/MATHutrice/pull/3) stayed red and unmerged |
+| C2.d Only what passed is deployed | [`ci.yml`](.github/workflows/ci.yml): `image` and `deploy-staging` need both checks; one image, tagged with its commit |
+| C2.e The Promotion | [`promote.yml`](.github/workflows/promote.yml); [run 45160964305](https://github.com/Bonru/MATHutrice/actions/runs/45160964305) |
+| C2.f What the pipeline does not catch | [What the pipeline does not catch](#what-the-pipeline-does-not-catch): a wrong secret |
+| C2.g What one push costs | [What one push costs](#what-one-push-costs): 6 min, 4 min, and how to halve the latter |
+
+**C3, errors in production:** [`docs/error-ledger.md`](docs/error-ledger.md).
+
+| Point | Evidence |
+|---|---|
+| C3.a Production says what the code cannot | Ledger, Entry 1: a `401` and an `UnsupportedProtocol`, from secrets no line of code shows |
+| C3.b The user an error reached | [`mathutrice/observability.py`](mathutrice/observability.py): the signed-in email per request (`posthog_context` in `mathutrice/app.py`), and `background_job("mathutrice-cleanup")` for the scheduler's job |
+| C3.c Rank by users reached, then by rate | Ledger, Entry 1, "Ranking". Every error reached one user, me: no student traffic has reached Fork production yet, so there is no per-request rate to show |
+| C3.d One left for later | Ledger, Entry 1: the `429`, its data, and what would bring it back |
+| C3.e A fix proved by production's data | Ledger, Entry 1: each fix through a Promotion, then production's data after it |
+| C3.f A signal that was missing | Ledger, [Entry 3](docs/error-ledger.md#entry-3--11-december-2026-a-signal-that-was-missing): the cleanup job's errors never reached Error tracking, and the change, in [#13](https://github.com/Bonru/MATHutrice/pull/13) |
+
+PostHog sits behind a login: the saved query's rows are copied, every
+column, into each entry of the Ledger, and [`docs/evidence/`](docs/evidence/)
+keeps the screenshots.
 
 ## Configuration
 
