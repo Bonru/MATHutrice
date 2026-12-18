@@ -96,11 +96,11 @@ GitHub would count each job rounded up to the whole minute. From the runs of
 | Push | Runs | Jobs, real time → counted | Counted |
 |---|---|---|---|
 | To the default branch ([run 48767500044](https://github.com/Bonru/MATHutrice/actions/runs/48767500044)) | 1 (`push`) | `architecture` 11 s → 1 min, `test` 17 s → 1 min, `image` 42 s → 1 min, `deploy-staging` 2 min 1 s → 3 min | **6 min** |
-| To a pull request's branch ([push](https://github.com/Bonru/MATHutrice/actions/runs/48761609493), [pull_request](https://github.com/Bonru/MATHutrice/actions/runs/48761612648)) | 2 (`push` and `pull_request`) | `architecture` and `test` in each run, 1 min each; `image` and the deploy are skipped | **4 min** |
+| To a pull request's branch ([push](https://github.com/Bonru/MATHutrice/actions/runs/48761609493), [pull_request](https://github.com/Bonru/MATHutrice/actions/runs/48761612648)) | 2 (`push` and `pull_request`) | in each run, `architecture` 12 s and 9 s → 1 min, `test` 13 s and 14 s → 1 min, `image` 38 s → 1 min (it builds the image without pushing it); the deploy is skipped | **6 min** (3 + 3) |
 
 **How I would count fewer:** a push to a pull request's branch runs the same
-two checks twice. Running `push` only for the default branch would leave the
-`pull_request` run, which the ruleset reads, and halve it to 2 min. The cost:
+three jobs twice. Running `push` only for the default branch would leave the
+`pull_request` run, which the ruleset reads, and halve it to 3 min. The cost:
 a branch with no pull request would no longer be checked.
 
 ## Where the evidence is
@@ -123,19 +123,19 @@ branch, `course-2026-fallback-clean-bench`.
 | Point | Evidence |
 |---|---|
 | C2.a The Architecture Check's two rules | [`tach.toml`](tach.toml); [#1](https://github.com/Bonru/MATHutrice/pull/1), a private import it turned red |
-| C2.b A job counts once it went red | [#2](https://github.com/Bonru/MATHutrice/pull/2): `test` red on a module with no time limit, then green |
-| C2.c The ruleset stops a red pull request | The default branch's ruleset requires `architecture` and `test`; [#3](https://github.com/Bonru/MATHutrice/pull/3) stayed red and unmerged |
+| C2.b A job counts once it went red | [#15](https://github.com/Bonru/MATHutrice/pull/15): the deadline raised to 10 minutes, `test` [red](https://github.com/Bonru/MATHutrice/actions/runs/50416461598/job/155555628382) on `assert 600 == (5 * 60)`, then the fix in the same pull request, `test` [green](https://github.com/Bonru/MATHutrice/actions/runs/50416627284) |
+| C2.c The ruleset stops a red pull request | [The ruleset](https://github.com/Bonru/MATHutrice/rules/27734048) ([screenshot](docs/evidence/2026-12-18-ruleset-default-branch.png)) is active on the default branch and requires `architecture` and `test`; [#3](https://github.com/Bonru/MATHutrice/pull/3) stayed red and unmerged |
 | C2.d Only what passed is deployed | [`ci.yml`](.github/workflows/ci.yml): `image` and `deploy-staging` need both checks; one image, tagged with its commit |
 | C2.e The Promotion | [`promote.yml`](.github/workflows/promote.yml); [run 45160964305](https://github.com/Bonru/MATHutrice/actions/runs/45160964305) |
 | C2.f What the pipeline does not catch | [What the pipeline does not catch](#what-the-pipeline-does-not-catch): a wrong secret |
-| C2.g What one push costs | [What one push costs](#what-one-push-costs): 6 min, 4 min, and how to halve the latter |
+| C2.g What one push costs | [What one push costs](#what-one-push-costs): 6 min for each kind of push, and how to halve the pull request's |
 
 **C3, errors in production:** [`docs/error-ledger.md`](docs/error-ledger.md).
 
 | Point | Evidence |
 |---|---|
 | C3.a Production says what the code cannot | Ledger, Entry 1: a `401` and an `UnsupportedProtocol`, from secrets no line of code shows |
-| C3.b The user an error reached | [`mathutrice/observability.py`](mathutrice/observability.py): the signed-in email per request (`posthog_context` in `mathutrice/app.py`), and `background_job("mathutrice-cleanup")` for the scheduler's job |
+| C3.b The user an error reached | [`mathutrice/observability.py`](mathutrice/observability.py) sends the errors; the signed-in email on each request: [`posthog_context`, `app.py` lines 194 to 203](https://github.com/Bonru/MATHutrice/blob/87d8bbda7ce94e7201ff5bf08b3f1016dbf0eb2a/mathutrice/app.py#L194-L203); the job's own name: [`CLEANUP_JOB`, `app.py` lines 65 to 74](https://github.com/Bonru/MATHutrice/blob/87d8bbda7ce94e7201ff5bf08b3f1016dbf0eb2a/mathutrice/app.py#L65-L74) |
 | C3.c Rank by users reached, then by rate | Ledger, Entry 1, "Ranking". Every error reached one user, me: no student traffic has reached Fork production yet, so there is no per-request rate to show |
 | C3.d One left for later | Ledger, Entry 1: the `429`, its data, and what would bring it back |
 | C3.e A fix proved by production's data | Ledger, Entry 1: each fix through a Promotion, then production's data after it |
