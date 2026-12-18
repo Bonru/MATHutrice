@@ -136,7 +136,7 @@ branch, `course-2026-fallback-clean-bench`.
 |---|---|
 | C3.a Production says what the code cannot | Ledger, Entry 1: a `401` and an `UnsupportedProtocol`, from secrets no line of code shows |
 | C3.b The user an error reached | [`mathutrice/observability.py`](mathutrice/observability.py) sends the errors; the signed-in email on each request: [`posthog_context`, `app.py` lines 194 to 203](https://github.com/Bonru/MATHutrice/blob/87d8bbda7ce94e7201ff5bf08b3f1016dbf0eb2a/mathutrice/app.py#L194-L203); the job's own name: [`CLEANUP_JOB`, `app.py` lines 65 to 74](https://github.com/Bonru/MATHutrice/blob/87d8bbda7ce94e7201ff5bf08b3f1016dbf0eb2a/mathutrice/app.py#L65-L74) |
-| C3.c Rank by users reached, then by rate | Ledger, Entry 1, "Ranking". Every error reached one user, me: no student traffic has reached Fork production yet, so there is no per-request rate to show |
+| C3.c Rank by users reached, then by rate | [Ledger, Entry 4](docs/error-ledger.md#entry-4--19-december-2026-0029-to-0035-utc-ranked-by-users-then-by-rate): 10 requests to `POST /chat/stream`, 8 errors (80 %) and 2 errors (20 %), one user each, so the rate decided the order; rank 1 fixed in [#16](https://github.com/Bonru/MATHutrice/pull/16) |
 | C3.d One left for later | Ledger, Entry 1: the `429`, its data, and what would bring it back |
 | C3.e A fix proved by production's data | Ledger, Entry 1: each fix through a Promotion, then production's data after it |
 | C3.f A signal that was missing | Ledger, [Entry 3](docs/error-ledger.md#entry-3--11-december-2026-a-signal-that-was-missing): the cleanup job's errors never reached Error tracking, and the change, in [#13](https://github.com/Bonru/MATHutrice/pull/13) |
