@@ -899,7 +899,8 @@ class QCMRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str
-    conversation_id: Optional[str] = None
+    # The page sends the id back as text; the database wants a UUID.
+    conversation_id: Optional[uuid.UUID] = None
 
 
 class SessionHistoryRequest(BaseModel):

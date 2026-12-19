@@ -7,7 +7,7 @@ Fork production: `https://bonru-mathutrice-production.azurewebsites.net`, as its
 - **PostHog project:** "Default project", EU region (project 360276).
 - **Saved query:** `Production errors by issue, with users reached`, on the dashboard `Fork production`.
 - **Fork:** https://github.com/Bonru/MATHutrice. Production only receives an image staging already ran, through the Promotion (`.github/workflows/promote.yml`).
-- An error's rate is its count of exceptions divided by the time from `first_seen` to `last_seen`.
+- An error's rate is its errors divided by the requests to its route, over one period (Entry 4). Entry 1, written before, divides by time instead.
 
 ## Entry 1 — 23 November 2026, 11:15 UTC
 
@@ -67,3 +67,32 @@ So if the job broke, old conversations would pile up, and the saved query `Produ
 **Proof.** `tests/test_cleanup_job_signals.py` makes the job fail with a fake PostHog client and checks that the exception arrives once, under `mathutrice-cleanup`, and that it still reaches the scheduler. With signals off, the job runs as before. The job has not failed in production, so there is no production data to show yet: the next failure will appear as its own issue in Error tracking.
 
 **Shipped through the pipeline.** Pull request [#13](https://github.com/Bonru/MATHutrice/pull/13): its checks green, then merged; staging by [run 48770736175](https://github.com/Bonru/MATHutrice/actions/runs/48770736175), production by the Promotion [run 48771846926](https://github.com/Bonru/MATHutrice/actions/runs/48771846926) (11 December, 11:18 UTC). Both apps answer `/version` with commit `a27f6a0`.
+
+## Entry 4 — 19 December 2026, 00:29 to 00:35 UTC: ranked by users, then by rate
+
+**Why a new look.** Entry 1 divided errors by time ("5.7 per hour"), not by requests. Its requests can no longer be counted: PostHog keeps Logs 14 days, and the oldest left are from 5 December. So I used Fork production's next traffic: signed in as `eleve@epf.fr`, I asked 10 questions in the chat, one route that calls the LLM, `POST /chat/stream`.
+
+**The two numbers, over one period (00:29:00 to 00:35:00 UTC).** Requests are counted in PostHog Logs, from the access lines `"POST /chat/stream HTTP/1.1"`; errors in Error tracking, by issue.
+
+| Requests to `POST /chat/stream` | answered `200` | answered `500` |
+|---|---|---|
+| 10 | 2 | 8 |
+
+| issue | types | message | exceptions | users | first_seen | last_seen |
+|---|---|---|---|---|---|---|
+| 01a28bb7-2bea-7d92-bbb0-c6405939a938 | StatementError, AttributeError | (builtins.AttributeError) 'str' object has no attribute 'hex' [SQL: INSERT INTO message …] | 8 | 1 | 2026-12-19T00:32:45Z | 2026-12-19T00:34:10Z |
+| 01a28bb4-935d-7261-9dfa-eab6ef8e0cf0 | InternalServerError | Error code: 503 - the course gateway's "503 Service Unavailable" page | 2 | 1 | 2026-12-19T00:29:54Z | 2026-12-19T00:32:37Z |
+
+### Ranking, by users reached, then by rate
+
+| Rank | Error | Users | Errors ÷ requests on `POST /chat/stream` | What the user sees |
+|---|---|---|---|---|
+| 1 | `StatementError` ('str' object has no attribute 'hex') | 1 | 8 ÷ 10 = **80 %** | every question after the first of a conversation answers 500: the chat only works once |
+| 2 | `InternalServerError` 503 from the gateway | 1 | 2 ÷ 10 = **20 %** | the text of the gateway's error page, in place of the answer |
+
+**What decided the order:** both reached the same one user, so the rate decided it, 80 % against 20 %. Counting occurrences would give the same order here, but only because the two share one route and one period; across routes with different traffic, only the rate compares them.
+
+### What caused each, and what was done
+
+1. **`StatementError` — fixed.** A bug in the fork, not in the LLM: the page sends back the conversation's id as text (`ChatRequest.conversation_id: Optional[str]`), and the `message` table wants a UUID. The first message of a conversation has no id and works; every next one fails before the LLM is called. Fix: `conversation_id: Optional[uuid.UUID]`, so the text is turned into a UUID before the route uses it. Pull request [#16](https://github.com/Bonru/MATHutrice/pull/16): the test `tests/test_chat_follow_up.py` went [red](https://github.com/Bonru/MATHutrice/actions/runs/50419512584) with the same message as production, then [green](https://github.com/Bonru/MATHutrice/actions/runs/50419600375) with the fix.
+2. **`InternalServerError` 503 — not mine to fix, watched.** The course gateway answered 503 to every call in this period, after the client's 2 retries. The fix is the gateway's. What is mine: the chat shows the gateway's HTML page as the answer; a short "the assistant is unavailable, try again" would be kinder. **What would make me fix that first:** the 503 lasting into a session slot, where it would reach every student.
